@@ -1,0 +1,5 @@
+# Copie este arquivo para "cnpjs.txt" (sem o .exemplo) e liste um CNPJ por
+# linha. Linhas em branco ou iniciadas com # são ignoradas. Pode usar CNPJ
+# formatado (00.000.000/0001-91) ou só os 14 dígitos.
+00.000.000/0001-91
+11.111.111/0001-99

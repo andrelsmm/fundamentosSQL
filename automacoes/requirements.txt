@@ -1,1 +1,7 @@
+# Para o script com captcha manual (baixar_certidao_negativa_federal.py)
 selenium>=4.6
+
+# Para o script via API Serpro + e-mail (certidao_api_serpro.py)
+requests>=2.31
+requests-pkcs12>=1.19
+python-dotenv>=1.0

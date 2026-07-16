@@ -1,47 +1,66 @@
-# Download automático da Certidão Negativa de Débitos Federais
+# Certidão Negativa de Débitos Federais — automação
 
-Script para baixar a Certidão Negativa (ou Positiva com Efeitos de Negativa)
-de Débitos Relativos aos Tributos Federais e à Dívida Ativa da União para uma
-lista de CNPJs, direto do site oficial da Receita Federal.
+Duas formas de obter a Certidão Negativa (ou Positiva com Efeitos de
+Negativa) de Débitos Relativos aos Tributos Federais e à Dívida Ativa da
+União para uma lista de CNPJs.
 
-## Uso
+## Opção 1 — `certidao_api_serpro.py` (recomendada, sem captcha)
 
-1. Instale as dependências:
+Usa a API oficial **Consulta CND** da Serpro, autenticando com certificado
+digital ICP-Brasil e-CNPJ (mTLS) + Consumer Key/Secret — sem captcha — e
+envia os PDFs obtidos por e-mail via SMTP da **Brevo**.
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+### Pré-requisitos
 
-2. Tenha o Google Chrome instalado (o Selenium baixa o chromedriver
-   compatível automaticamente a partir da versão 4.6).
+- Contrato ativo do produto "Consulta CND" na
+  [Loja Serpro](https://loja.serpro.gov.br/product/consultacnd), com
+  Consumer Key e Consumer Secret.
+- Certificado digital ICP-Brasil e-CNPJ (.pfx/.p12) — do próprio CNPJ ou de
+  procurador com procuração eletrônica válida no e-CAC para cada CNPJ.
+- Conta gratuita na [Brevo](https://www.brevo.com/) com uma chave SMTP
+  (menu "SMTP & API" → "SMTP", free tier de 300 e-mails/dia).
 
-3. Edite a lista `CNPJS` no início de `baixar_certidao_negativa_federal.py`
-   com os CNPJs que deseja consultar.
+### Uso
 
-4. Rode o script:
+```bash
+pip install -r requirements.txt
+cp .env.exemplo .env               # preencha com suas credenciais
+cp cnpjs.exemplo.txt cnpjs.txt     # liste os CNPJs, um por linha
+python certidao_api_serpro.py
+```
 
-   ```bash
-   python baixar_certidao_negativa_federal.py
-   ```
+Os PDFs vão para `certidoes/` e, ao final, um e-mail com todas as certidões
+anexadas é enviado para os endereços em `EMAIL_DESTINATARIOS` (no `.env`).
 
-5. Para cada CNPJ, uma janela do Chrome será aberta com o campo já
-   preenchido. **Resolva o captcha manualmente** e, em seguida, volte ao
-   terminal e pressione ENTER para o script continuar e salvar o PDF.
+**Antes de rodar em produção** (o ambiente `producao` é cobrado por
+chamada), rode primeiro com `SERPRO_AMBIENTE=trial` no `.env` e confirme na
+documentação da Área do Cliente (apicenter.estaleiro.serpro.gov.br, atrás
+de login com seu contrato) se o endpoint (`ENDPOINT_CONSULTA`), os
+parâmetros da consulta e o nome do campo do PDF na resposta batem com o que
+está no script — a documentação pública sem login não expõe esses detalhes
+completos, então esses pontos foram montados com base nas informações
+publicamente indexadas e podem precisar de ajuste fino. Se o formato da
+resposta não bater, o script imprime o JSON bruto para facilitar o ajuste.
 
-Os PDFs são salvos em `certidoes/`, junto com um log
-(`certidoes/log_certidoes.csv`) indicando sucesso/falha por CNPJ.
+`.env` e `cnpjs.txt` nunca devem ser commitados (já estão no `.gitignore`)
+por conterem segredos e o certificado aponta para um arquivo fora do repo.
 
-## Por que o captcha não é resolvido automaticamente?
+## Opção 2 — `baixar_certidao_negativa_federal.py` (gratuita, com captcha manual)
 
-O serviço da Receita Federal exige a resolução de um captcha justamente para
-impedir consultas automatizadas em massa. Contornar essa proteção
-programaticamente violaria os termos de uso do site. Por isso, o script
-automatiza tudo o que é possível (navegação, preenchimento do CNPJ, geração
-e download do PDF) e deixa apenas a resolução do captcha a cargo do usuário.
+Não exige certificado digital nem contrato pago. Abre o site público da
+Receita Federal, preenche o CNPJ automaticamente e pausa para você resolver
+o captcha manualmente antes de salvar o PDF. Veja os detalhes de uso nos
+comentários do próprio script.
 
-## Ajustando os seletores do formulário
+```bash
+pip install -r requirements.txt
+python baixar_certidao_negativa_federal.py
+```
 
-Sites governamentais mudam o HTML com alguma frequência. Se o script parar
-de encontrar o campo do CNPJ, o botão de consulta ou o resultado, abra a
-página em um navegador, use "Inspecionar elemento" (F12) e atualize as
-constantes `SELETOR_*` no topo do script.
+## Por que a Opção 1 não usa captcha
+
+O site público da Receita Federal usa captcha porque não exige login. A
+API Consulta CND da Serpro evita o captcha trocando essa proteção por uma
+autenticação mais forte (certificado digital + contrato pago por chamada),
+por isso é a via oficial e legítima para automatizar sem depender de
+resolução manual do captcha.
